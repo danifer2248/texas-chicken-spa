@@ -9,8 +9,10 @@ export function CartDropdown({ cart, open, onChangeQuantity, onRemoveProduct, on
           <li style={{ padding: '10px 0', color: '#888' }}>El carrito está vacío.</li>
         ) : cart.map((item) => (
           <li className="cart-item" key={item.id}>
+            <img className="cart-item-image" src={item.image} alt={item.alt || item.name} />
             <div className="cart-item-details">
               <strong>{item.name}</strong>
+              <span>Bs. {Number(item.price).toFixed(2)} c/u</span>
               <span>Bs. {(item.price * item.qty).toFixed(2)}</span>
             </div>
             <div className="cart-item-controls">

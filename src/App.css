@@ -50,6 +50,26 @@
   color: var(--text-dark);
 }
 
+.menu-order-notice {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  padding: 8px 14px;
+  border-left: 4px solid var(--primary-red);
+  border-radius: 5px;
+  background: #fff3cd;
+  color: #664d03;
+  font-size: 0.9rem;
+}
+
+.cart-item-image {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
 .data-error {
   color: #8a0000;
   border: 1px solid #e8b8b8;

@@ -33,6 +33,7 @@ export function MenuPage({ onAddProduct }) {
 
   return (
     <main className="main-container">
+      <p className="menu-order-notice" role="note">{'Para realizar tu pedido, inicia sesi\u00f3n o crea una cuenta.'}</p>
       <h2 className="section-title">Nuestro Menú</h2>
       {loading && <p className="data-state" role="status">Cargando menú…</p>}
       {error && <p className="data-state data-error" role="alert">No se pudo cargar el menú: {error}</p>}

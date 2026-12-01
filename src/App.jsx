@@ -15,9 +15,14 @@ const storedCart = (userId) => {
   if (!userId) return []
   try {
     const value = JSON.parse(localStorage.getItem(`texasCart:${userId}`) || '[]')
-    return Array.isArray(value)
-      ? value.filter((item) => typeof item.id === 'string' && Number.isInteger(item.qty) && item.qty > 0)
-      : []
+    if (!Array.isArray(value)) return []
+    const byId = new Map()
+    value.forEach((item) => {
+      if (typeof item.id !== 'string' || !Number.isInteger(item.qty) || item.qty <= 0 || !Number.isFinite(Number(item.price))) return
+      const previous = byId.get(item.id)
+      byId.set(item.id, { ...item, price: Number(item.price), qty: Math.min(99, (previous?.qty || 0) + item.qty) })
+    })
+    return [...byId.values()]
   } catch {
     return []
   }
@@ -113,8 +118,27 @@ function App() {
   useEffect(() => {
     const userId = session?.user?.id
     if (!sessionReady || !userId || cartOwnerId !== userId) return
-    localStorage.setItem(`texasCart:${userId}`, JSON.stringify(cart))
+    try { localStorage.setItem(`texasCart:${userId}`, JSON.stringify(cart)) } catch { /* Keep the in-memory cart usable when storage is unavailable. */ }
   }, [cart, cartOwnerId, session?.user?.id, sessionReady])
+
+  useEffect(() => {
+    if (!sessionReady || !session?.user?.id) return
+    let pending
+    try {
+      pending = JSON.parse(sessionStorage.getItem('texasPendingProduct') || 'null')
+      if (!pending || typeof pending.id !== 'string') return
+      sessionStorage.removeItem('texasPendingProduct')
+    } catch {
+      return
+    }
+    setCart((current) => {
+      const existing = current.find((item) => item.id === pending.id)
+      return existing
+        ? current.map((item) => item.id === pending.id ? { ...item, qty: Math.min(99, item.qty + 1) } : item)
+        : [...current, { ...pending, qty: 1 }]
+    })
+    setToast({ message: `${pending.name} agregado al pedido`, action: 'Ver carrito' })
+  }, [sessionReady, session?.user?.id])
 
   useEffect(() => {
     let active = true
@@ -155,6 +179,7 @@ function App() {
 
   const addProduct = (product) => {
     if (!session) {
+      try { sessionStorage.setItem('texasPendingProduct', JSON.stringify(product)) } catch { /* Navigation can still proceed if storage is unavailable. */ }
       sessionStorage.setItem('loginRedirectReason', 'Inicia sesión para agregar productos a tu pedido.')
       navigate('login.html', 'login')
       return
@@ -162,7 +187,7 @@ function App() {
     setCart((current) => {
       const existing = current.find((item) => item.id === product.id)
       return existing
-        ? current.map((item) => item.id === product.id ? { ...item, qty: item.qty + 1 } : item)
+        ? current.map((item) => item.id === product.id ? { ...item, qty: Math.min(99, item.qty + 1) } : item)
         : [...current, { ...product, qty: 1 }]
     })
     setToast({ message: `${product.name} agregado al pedido`, action: 'Ver carrito' })
@@ -170,7 +195,7 @@ function App() {
 
   const changeQuantity = (id, change) => {
     setCart((current) => current
-      .map((item) => item.id === id ? { ...item, qty: item.qty + change } : item)
+      .map((item) => item.id === id ? { ...item, qty: Math.min(99, item.qty + change) } : item)
       .filter((item) => item.qty > 0))
   }
 

@@ -62,7 +62,6 @@ function App() {
   const [checkoutSubmitting, setCheckoutSubmitting] = useState(false)
   const [checkoutError, setCheckoutError] = useState('')
   const [order, setOrder] = useState(null)
-  const [redirectReason, setRedirectReason] = useState('')
 
   useEffect(() => {
     const onPopState = () => setPage(currentPage())
@@ -122,25 +121,6 @@ function App() {
   }, [cart, cartOwnerId, session?.user?.id, sessionReady])
 
   useEffect(() => {
-    if (!sessionReady || !session?.user?.id) return
-    let pending
-    try {
-      pending = JSON.parse(sessionStorage.getItem('texasPendingProduct') || 'null')
-      if (!pending || typeof pending.id !== 'string') return
-      sessionStorage.removeItem('texasPendingProduct')
-    } catch {
-      return
-    }
-    setCart((current) => {
-      const existing = current.find((item) => item.id === pending.id)
-      return existing
-        ? current.map((item) => item.id === pending.id ? { ...item, qty: Math.min(99, item.qty + 1) } : item)
-        : [...current, { ...pending, qty: 1 }]
-    })
-    setToast({ message: `${pending.name} agregado al pedido`, action: 'Ver carrito' })
-  }, [sessionReady, session?.user?.id])
-
-  useEffect(() => {
     let active = true
     if (!session) {
       setRole('customer')
@@ -156,15 +136,6 @@ function App() {
   }, [session?.user?.id])
 
   useEffect(() => {
-    if (page !== 'login') return
-    const reason = sessionStorage.getItem('loginRedirectReason')
-    if (reason) {
-      setRedirectReason(reason)
-      sessionStorage.removeItem('loginRedirectReason')
-    }
-  }, [page])
-
-  useEffect(() => {
     const closeCart = () => setCartOpen(false)
     window.addEventListener('click', closeCart)
     return () => window.removeEventListener('click', closeCart)
@@ -177,11 +148,17 @@ function App() {
     window.scrollTo(0, 0)
   }
 
+  const showLoginRequiredNotice = () => {
+    try {
+      sessionStorage.removeItem('texasPendingProduct')
+      sessionStorage.removeItem('loginRedirectReason')
+    } catch { /* The notice does not depend on session storage. */ }
+    setToast({ message: 'Para realizar tu pedido, inicia sesión o crearse una cuenta.' })
+  }
+
   const addProduct = (product) => {
     if (!session) {
-      try { sessionStorage.setItem('texasPendingProduct', JSON.stringify(product)) } catch { /* Navigation can still proceed if storage is unavailable. */ }
-      sessionStorage.setItem('loginRedirectReason', 'Inicia sesión para agregar productos a tu pedido.')
-      navigate('login.html', 'login')
+      showLoginRequiredNotice()
       return
     }
     setCart((current) => {
@@ -203,8 +180,7 @@ function App() {
 
   const checkout = () => {
     if (!session) {
-      sessionStorage.setItem('loginRedirectReason', 'Inicia sesión para confirmar tu pedido.')
-      navigate('login.html', 'login')
+      showLoginRequiredNotice()
       return
     }
     if (cart.length === 0) return
@@ -269,7 +245,7 @@ function App() {
       {page === 'home' && <HomePage />}
       {page === 'menu' && <MenuPage onAddProduct={addProduct} loggedIn={loggedIn} />}
       {(page === 'login' || page === 'register') && (
-        <AuthPage page={page} redirectReason={redirectReason} onAuthenticated={afterAuthenticate} />
+        <AuthPage page={page} onAuthenticated={afterAuthenticate} />
       )}
       {page === 'orders' && (
         <OrderHistoryPage loggedIn={loggedIn} onLogin={() => navigate('login.html', 'login')} />

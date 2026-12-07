@@ -93,6 +93,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
           checkoutBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (!isLoggedIn()) {
+              showToast('Para realizar tu pedido, inicia sesión o crearse una cuenta.');
+              return;
+            }
             const orderNum = Math.floor(Math.random() * 90000) + 10000;
             const finalTotal = cartTotal.innerText;
             const itemsCount = cart.reduce((sum, i) => sum + i.qty, 0);
@@ -258,17 +262,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   });
-
-  // Mensaje de redirección al login sin sesión
-  const redirectReason = sessionStorage.getItem('loginRedirectReason');
-  if (redirectReason && window.location.pathname.includes('login.html')) {
-    const alertBox = document.getElementById('login-alert');
-    if (alertBox) {
-      alertBox.innerText = redirectReason;
-      alertBox.classList.remove('hidden');
-    }
-    sessionStorage.removeItem('loginRedirectReason');
-  }
 
   // Inicialización
   toggleAuthNav();

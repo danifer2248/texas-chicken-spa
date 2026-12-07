@@ -10,7 +10,10 @@ export function Toast({ message, action, onAction, onClose }) {
     <div className="toast-container" role="status" aria-live="polite">
       <div className="toast">
         <span aria-hidden="true">✅</span>
-        <span><strong>{message}</strong> · <button className="toast-action" type="button" onClick={(event) => { event.stopPropagation(); onAction() }}>{action}</button></span>
+        <span>
+          <strong>{message}</strong>
+          {action && <> · <button className="toast-action" type="button" onClick={(event) => { event.stopPropagation(); onAction() }}>{action}</button></>}
+        </span>
         <button className="toast-dismiss" type="button" aria-label="Cerrar aviso" onClick={onClose}>&times;</button>
       </div>
     </div>

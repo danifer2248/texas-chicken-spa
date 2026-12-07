@@ -4,7 +4,7 @@ import { FormGroup } from './FormGroup.jsx'
 import { PasswordField } from './PasswordField.jsx'
 import { requireSupabase } from '../lib/supabase.js'
 
-export function AuthPage({ page, redirectReason, onAuthenticated }) {
+export function AuthPage({ page, onAuthenticated }) {
   const isRegister = page === 'register'
   const [values, setValues] = useState({ name: '', email: '', password: '' })
   const [errors, setErrors] = useState({})
@@ -75,7 +75,7 @@ export function AuthPage({ page, redirectReason, onAuthenticated }) {
     <main className="main-container">
       <FormContainer
         title={isRegister ? 'Crear Cuenta' : 'Iniciar Sesión'}
-        notice={redirectReason || notice}
+        notice={notice}
         footer={(
           <>
             {isRegister ? '¿Ya tienes cuenta? ' : '¿No tienes cuenta? '}

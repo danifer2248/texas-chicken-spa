@@ -122,8 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
   addButtons.forEach(button => {
     button.addEventListener('click', () => {
       if (!isLoggedIn()) {
-        sessionStorage.setItem('loginRedirectReason', 'Debes iniciar sesión para agregar productos a tu pedido.');
-        window.location.href = 'login.html';
+        showToast('Para realizar tu pedido, inicia sesión o crearse una cuenta.');
         return;
       }
 

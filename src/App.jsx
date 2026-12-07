@@ -243,7 +243,7 @@ function App() {
         onLogout={logout}
       />
       {page === 'home' && <HomePage />}
-      {page === 'menu' && <MenuPage onAddProduct={addProduct} loggedIn={loggedIn} />}
+      {page === 'menu' && <MenuPage onAddProduct={addProduct} />}
       {(page === 'login' || page === 'register') && (
         <AuthPage page={page} onAuthenticated={afterAuthenticate} />
       )}

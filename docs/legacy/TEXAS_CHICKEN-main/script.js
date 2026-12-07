@@ -125,15 +125,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // P2: Control de sesión previo a agregar producto
   addButtons.forEach(button => {
     button.addEventListener('click', () => {
+      const card = button.closest('.card-product');
+      const name = card ? card.querySelector('.card-title').innerText : 'Producto';
+      const priceText = card ? card.querySelector('.price').innerText : 'Bs. 0';
+      const price = parseFloat(priceText.replace('Bs.', '').trim()) || 0;
+
       if (!isLoggedIn()) {
-        showToast('Para realizar tu pedido, inicia sesión o crearse una cuenta.');
+        try {
+          sessionStorage.setItem('texasPendingProduct', JSON.stringify({ name, price }));
+        } catch { /* The page can still invite the customer to sign in. */ }
+        showToast('Para realizar tu pedido, inicia sesión o crearse una cuenta. <a href="login.html" style="color:var(--secondary-yellow);">Iniciar sesión</a>', 8000);
         return;
       }
-
-      const card = button.closest('.card-product');
-      let name = card ? card.querySelector('.card-title').innerText : 'Producto';
-      let priceText = card ? card.querySelector('.price').innerText : 'Bs. 0';
-      let price = parseFloat(priceText.replace('Bs.', '').trim()) || 0;
 
       const existingIndex = cart.findIndex(item => item.name === name);
       if (existingIndex > -1) {
@@ -266,9 +269,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Inicialización
   toggleAuthNav();
   updateCartUI();
+  restorePendingProduct();
 
   // Helpers UI
-  function showToast(message) {
+  function showToast(message, duration = 4000) {
     const container = document.getElementById('toast-container');
     const toast = document.createElement('div');
     toast.className = 'toast';
@@ -278,7 +282,39 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       toast.style.animation = 'slideOut 0.3s forwards';
       setTimeout(() => toast.remove(), 300);
-    }, 4000);
+    }, duration);
+  }
+
+  function restorePendingProduct() {
+    if (!isLoggedIn()) return;
+    let pendingProduct;
+    try {
+      pendingProduct = JSON.parse(sessionStorage.getItem('texasPendingProduct') || 'null');
+      if (!pendingProduct) return;
+      sessionStorage.removeItem('texasPendingProduct');
+    } catch {
+      return;
+    }
+    if (typeof pendingProduct.name !== 'string' || !Number.isFinite(Number(pendingProduct.price))) return;
+
+    const existingIndex = cart.findIndex(item => item.name === pendingProduct.name);
+    if (existingIndex > -1) {
+      cart[existingIndex].qty += 1;
+    } else {
+      cart.push({ id: Date.now() + Math.random(), name: pendingProduct.name, price: Number(pendingProduct.price), qty: 1 });
+    }
+    updateCartUI();
+    showToast(`<strong>${pendingProduct.name}</strong> agregado al pedido · <a href="#" id="open-cart-link" style="color:var(--secondary-yellow);">Ver carrito</a>`);
+
+    setTimeout(() => {
+      const openLink = document.getElementById('open-cart-link');
+      if (openLink) {
+        openLink.addEventListener('click', (e) => {
+          e.preventDefault();
+          cartDropdown.classList.add('active');
+        });
+      }
+    }, 50);
   }
 
   function injectUIComponents() {

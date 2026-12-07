@@ -121,6 +121,27 @@ function App() {
   }, [cart, cartOwnerId, session?.user?.id, sessionReady])
 
   useEffect(() => {
+    if (!sessionReady || !session?.user?.id) return
+    let pendingProduct
+    try {
+      pendingProduct = JSON.parse(sessionStorage.getItem('texasPendingProduct') || 'null')
+      if (!pendingProduct) return
+      sessionStorage.removeItem('texasPendingProduct')
+    } catch {
+      return
+    }
+    if (typeof pendingProduct.id !== 'string' || typeof pendingProduct.name !== 'string' || !Number.isFinite(Number(pendingProduct.price))) return
+
+    setCart((current) => {
+      const existing = current.find((item) => item.id === pendingProduct.id)
+      return existing
+        ? current.map((item) => item.id === pendingProduct.id ? { ...item, qty: Math.min(99, item.qty + 1) } : item)
+        : [...current, { ...pendingProduct, price: Number(pendingProduct.price), qty: 1 }]
+    })
+    setToast({ message: `${pendingProduct.name} agregado al pedido`, action: 'Ver carrito', actionType: 'cart' })
+  }, [sessionReady, session?.user?.id])
+
+  useEffect(() => {
     let active = true
     if (!session) {
       setRole('customer')
@@ -148,17 +169,17 @@ function App() {
     window.scrollTo(0, 0)
   }
 
-  const showLoginRequiredNotice = () => {
+  const showLoginRequiredNotice = (product) => {
     try {
-      sessionStorage.removeItem('texasPendingProduct')
+      if (product) sessionStorage.setItem('texasPendingProduct', JSON.stringify(product))
       sessionStorage.removeItem('loginRedirectReason')
-    } catch { /* The notice does not depend on session storage. */ }
-    setToast({ message: 'Para realizar tu pedido, inicia sesión o crearse una cuenta.' })
+    } catch { /* The notice still works if session storage is unavailable. */ }
+    setToast({ message: 'Para realizar tu pedido, inicia sesión o crearse una cuenta.', action: 'Iniciar sesión', actionType: 'login' })
   }
 
   const addProduct = (product) => {
     if (!session) {
-      showLoginRequiredNotice()
+      showLoginRequiredNotice(product)
       return
     }
     setCart((current) => {
@@ -167,7 +188,7 @@ function App() {
         ? current.map((item) => item.id === product.id ? { ...item, qty: Math.min(99, item.qty + 1) } : item)
         : [...current, { ...product, qty: 1 }]
     })
-    setToast({ message: `${product.name} agregado al pedido`, action: 'Ver carrito' })
+    setToast({ message: `${product.name} agregado al pedido`, action: 'Ver carrito', actionType: 'cart' })
   }
 
   const changeQuantity = (id, change) => {
@@ -257,7 +278,19 @@ function App() {
         <main className="main-container"><section className="hero page-section"><h1>Página no encontrada</h1><p>La dirección que buscas no existe.</p><a href={pagePath('index.html')} className="btn-primary">Volver al inicio</a></section></main>
       )}
       <Footer page={page} />
-      {toast && <Toast message={toast.message} action={toast.action} onAction={() => setCartOpen(true)} onClose={() => setToast(null)} />}
+      {toast && (
+        <Toast
+          message={toast.message}
+          action={toast.action}
+          onAction={() => {
+            const actionType = toast.actionType
+            setToast(null)
+            if (actionType === 'login') navigate('login.html', 'login')
+            else setCartOpen(true)
+          }}
+          onClose={() => setToast(null)}
+        />
+      )}
       {checkoutOpen && (
         <CheckoutModal
           cart={cart}

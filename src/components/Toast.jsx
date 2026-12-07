@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 
 export function Toast({ message, action, onAction, onClose }) {
   useEffect(() => {
-    const timer = window.setTimeout(onClose, 4000)
+    const timer = window.setTimeout(onClose, action ? 8000 : 4000)
     return () => window.clearTimeout(timer)
-  }, [message, onClose])
+  }, [action, message, onClose])
 
   return (
     <div className="toast-container" role="status" aria-live="polite">
